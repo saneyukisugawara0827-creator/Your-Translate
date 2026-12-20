@@ -1,3 +1,104 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<link id="appIcon" rel="apple-touch-icon">
+<script>
+(function(){
+  var c=document.createElement('canvas');c.width=180;c.height=180;
+  var x=c.getContext('2d');
+  var g=x.createLinearGradient(0,0,180,180);
+  g.addColorStop(0,'#38bdf8');
+  g.addColorStop(1,'#2563eb');
+  x.fillStyle=g;x.fillRect(0,0,180,180);
+  x.fillStyle='#ffffff';
+  x.fillRect(36,42,64,54);
+  x.fillRect(80,84,64,54);
+  x.fillStyle='#2563eb';
+  x.font='bold 30px sans-serif';
+  x.textAlign='center';x.textBaseline='middle';
+  x.fillText('あ',68,70);
+  x.fillText('A',112,112);
+  document.getElementById('appIcon').href=c.toDataURL('image/png');
+})();
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="your translate">
+<title>Your Translate</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;min-height:100%;background:#0b0d14;color:#f1f5f9;font-family:-apple-system,sans-serif}
+.wrap{max-width:500px;margin:0 auto;padding:12px;display:flex;flex-direction:column;gap:12px}
+header{display:flex;justify-content:space-between;align-items:center}
+.brand{font-weight:800;font-size:17px;color:#38bdf8}
+.langbar{display:flex;align-items:center;gap:8px;background:#141824;border:1px solid #283046;padding:8px;border-radius:16px}
+select{flex:1;min-width:0;background:#1e2436;border:1px solid #283046;color:#f1f5f9;padding:10px;border-radius:12px;font-size:15px;font-weight:700;outline:none}
+.swap{background:#38bdf8;color:#0b0d14;border:none;width:40px;height:40px;border-radius:50%;font-size:18px;font-weight:800;flex-shrink:0}
+.card{background:#141824;border:1px solid #283046;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+textarea{width:100%;height:105px;background:#0b0d14;border:1px solid #283046;color:#f1f5f9;border-radius:12px;padding:10px;font-size:16px;resize:none;outline:none;line-height:1.5}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.btn{background:#1e2436;border:1px solid #283046;color:#f1f5f9;padding:9px 12px;border-radius:12px;font-size:13px;font-weight:700}
+.btn.acc{background:#38bdf8;color:#0b0d14;border:none;padding:10px 18px}
+.btn.rec{background:#ef4444;border-color:#ef4444;color:#fff}
+.out{min-height:95px;background:#1e2436;border-radius:12px;padding:12px;font-size:18px;font-weight:700;line-height:1.5;color:#7dd3fc;white-space:pre-wrap;word-break:break-word}
+.hitem{background:#141824;border:1px solid #283046;border-radius:14px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">🌐 Your Translate</div>
+    <span style="font-size:11px;color:#94a3b8">音声＆発音対応</span>
+  </header>
+  <div class="langbar">
+    <select id="srcLang">
+      <option value="ja" selected>🇯🇵 日本語</option>
+      <option value="en">🇺🇸 英語</option>
+      <option value="ko">🇰🇷 韓国語</option>
+      <option value="zh-CN">🇨🇳 中国語</option>
+      <option value="es">🇪🇸 スペイン語</option>
+      <option value="fr">🇫🇷 フランス語</option>
+      <option value="de">🇩🇪 ドイツ語</option>
+    </select>
+    <button class="swap" onclick="swapLang()">⇄</button>
+    <select id="tgtLang">
+      <option value="en" selected>🇺🇸 英語</option>
+      <option value="ja">🇯🇵 日本語</option>
+      <option value="ko">🇰🇷 韓国語</option>
+      <option value="zh-CN">🇨🇳 中国語</option>
+      <option value="es">🇪🇸 スペイン語</option>
+      <option value="fr">🇫🇷 フランス語</option>
+      <option value="de">🇩🇪 ドイツ語</option>
+    </select>
+  </div>
+  <div class="card">
+    <textarea id="inp" placeholder="翻訳したい文字を入力するか、マイクで話しかけてね..."></textarea>
+    <div class="row">
+      <div style="display:flex;gap:6px">
+        <button id="micBtn" class="btn" onclick="togMic()">🎙 話す</button>
+        <button class="btn" onclick="clrInp()">クリア</button>
+      </div>
+      <button class="btn acc" onclick="doTrans()">✨ 翻訳する</button>
+    </div>
+  </div>
+  <div class="card">
+    <div style="font-size:12px;color:#94a3b8;font-weight:700">翻訳結果</div>
+    <div id="out" class="out">ここに翻訳結果が表示されます</div>
+    <div class="row">
+      <div style="display:flex;gap:6px">
+        <button class="btn" onclick="speakOut()">🔊 発音を聞く</button>
+        <button class="btn" onclick="copyOut()">📋 コピー</button>
+      </div>
+      <button class="btn" onclick="saveFav()">⭐ 保存</button>
+    </div>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
+    <span style="font-size:12px;color:#94a3b8;font-weight:700">⭐ 保存したフレーズ</span>
+    <button class="btn" style="padding:4px 8px;font-size:11px;color:#f87171" onclick="clrFav()">全削除</button>
+  </div>
+  <div id="favList" style="display:flex;flex-direction:column;gap:8px;padding-bottom:20px"></div>
+</div>
 <script>
 var favs = JSON.parse(localStorage.getItem('yt_favs') || '[]');
 var lastSrc = '', lastTgt = '';
