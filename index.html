@@ -1,0 +1,166 @@
+<script>
+var favs = JSON.parse(localStorage.getItem('yt_favs') || '[]');
+var lastSrc = '', lastTgt = '';
+var rec = null, isRec = false;
+
+var SPEECH_MAP = {
+  'ja': 'ja-JP',
+  'en': 'en-US',
+  'ko': 'ko-KR',
+  'zh-CN': 'zh-CN',
+  'es': 'es-ES',
+  'fr': 'fr-FR',
+  'de': 'de-DE'
+};
+
+function swapLang() {
+  var s = document.getElementById('srcLang');
+  var t = document.getElementById('tgtLang');
+  var tmp = s.value;
+  s.value = t.value;
+  t.value = tmp;
+  var out = document.getElementById('out').textContent;
+  if (lastTgt && out === lastTgt) {
+    document.getElementById('inp').value = lastTgt;
+    doTrans();
+  }
+}
+
+function clrInp() {
+  document.getElementById('inp').value = '';
+  document.getElementById('out').textContent = 'ここに翻訳結果が表示されます';
+  lastSrc = '';
+  lastTgt = '';
+}
+
+async function doTrans() {
+  var txt = document.getElementById('inp').value.trim();
+  if (!txt) return;
+  var sl = document.getElementById('srcLang').value;
+  var tl = document.getElementById('tgtLang').value;
+  var outBox = document.getElementById('out');
+  if (sl === tl) {
+    outBox.textContent = txt;
+    lastSrc = txt;
+    lastTgt = txt;
+    return;
+  }
+  outBox.textContent = '翻訳中...';
+  try {
+    var host = ['api', 'mymemory', 'translated', 'net'].join('.');
+    var url = location.protocol + '//' + host + '/get?q=' + encodeURIComponent(txt) + '&langpair=' + sl + '|' + tl;
+    var res = await fetch(url);
+    var data = await res.json();
+    var translated = (data && data.responseData && data.responseData.translatedText) ? data.responseData.translatedText : '翻訳できませんでした';
+    outBox.textContent = translated;
+    lastSrc = txt;
+    lastTgt = translated;
+  } catch (e) {
+    outBox.textContent = '通信エラー（ネット接続を確認してね）';
+  }
+}
+
+function speakOut() {
+  if (!lastTgt || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  var tl = document.getElementById('tgtLang').value;
+  var u = new SpeechSynthesisUtterance(lastTgt);
+  u.lang = SPEECH_MAP[tl] || 'en-US';
+  u.rate = 0.95;
+  speechSynthesis.speak(u);
+}
+
+function copyOut() {
+  if (!lastTgt) return;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(lastTgt).then(function() {
+      alert('翻訳結果をコピーしました！');
+    });
+  }
+}
+
+function togMic() {
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { alert('音声入力に非対応のブラウザです'); return; }
+  var mb = document.getElementById('micBtn');
+  if (isRec && rec) { rec.stop(); return; }
+  var sl = document.getElementById('srcLang').value;
+  rec = new SR();
+  rec.lang = SPEECH_MAP[sl] || 'ja-JP';
+  rec.onstart = function() { isRec = true; mb.classList.add('rec'); mb.textContent = '⏹ 停止'; };
+  rec.onresult = function(e) {
+    var res = e.results[0][0].transcript;
+    document.getElementById('inp').value = res;
+    doTrans();
+  };
+  rec.onerror = rec.onend = function() { isRec = false; mb.classList.remove('rec'); mb.textContent = '🎙 話す'; };
+  rec.start();
+}
+
+function saveFav() {
+  if (!lastSrc || !lastTgt) return;
+  favs.unshift({ id: Date.now(), src: lastSrc, tgt: lastTgt, lang: document.getElementById('tgtLang').value });
+  localStorage.setItem('yt_favs', JSON.stringify(favs));
+  renderFavs();
+}
+
+function delFav(id) {
+  favs = favs.filter(function(x) { return x.id !== id; });
+  localStorage.setItem('yt_favs', JSON.stringify(favs));
+  renderFavs();
+}
+
+function clrFav() {
+  if (!favs.length || !confirm('保存したフレーズをすべて削除しますか？')) return;
+  favs = [];
+  localStorage.setItem('yt_favs', '[]');
+  renderFavs();
+}
+
+function speakText(txt, lang) {
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  var u = new SpeechSynthesisUtterance(txt);
+  u.lang = SPEECH_MAP[lang] || 'en-US';
+  speechSynthesis.speak(u);
+}
+
+function renderFavs() {
+  var box = document.getElementById('favList');
+  box.innerHTML = '';
+  if (!favs.length) {
+    box.innerHTML = '<div style="text-align:center;color:#64748b;font-size:13px;padding:12px">まだ保存したフレーズはありません</div>';
+    return;
+  }
+  favs.forEach(function(f) {
+    var row = document.createElement('div');
+    row.className = 'hitem';
+    var info = document.createElement('div');
+    info.style.flex = '1';
+    info.innerHTML = '<div style="color:#94a3b8;font-size:12px">' + f.src + '</div><div style="color:#38bdf8;font-weight:700;margin-top:2px">' + f.tgt + '</div>';
+    var btns = document.createElement('div');
+    btns.style.display = 'flex';
+    btns.style.gap = '6px';
+    var sb = document.createElement('button');
+    sb.className = 'btn';
+    sb.style.padding = '6px 8px';
+    sb.textContent = '🔊';
+    sb.onclick = function() { speakText(f.tgt, f.lang); };
+    var db = document.createElement('button');
+    db.className = 'btn';
+    db.style.padding = '6px 8px';
+    db.style.color = '#f87171';
+    db.textContent = '✕';
+    db.onclick = function() { delFav(f.id); };
+    btns.appendChild(sb);
+    btns.appendChild(db);
+    row.appendChild(info);
+    row.appendChild(btns);
+    box.appendChild(row);
+  });
+}
+
+renderFavs();
+</script>
+</body>
+</html>
